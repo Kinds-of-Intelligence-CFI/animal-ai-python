@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, List, Optional
 
 import numpy as np
 
@@ -13,6 +13,14 @@ except ImportError as exc:
 
 from animalai.environment import AnimalAIEnvironment
 from animalai.wrappers.multi_agent import BatchedObservation, MultiAgentCore
+
+type StepResult = tuple[
+    dict[str, Any],  # observations
+    dict[str, float],  # rewards
+    dict[str, bool],  # terminations
+    dict[str, bool],  # truncations
+    dict[str, dict],  # infos
+]
 
 
 class AnimalAIParallelEnv(ParallelEnv):
@@ -67,9 +75,7 @@ class AnimalAIParallelEnv(ParallelEnv):
         self.agents = list(self.possible_agents)
         return self._by_agent(observations), {agent: {} for agent in self.agents}
 
-    def step(self, actions: Dict[str, Any]) -> Tuple[
-        Dict[str, Any], Dict[str, float], Dict[str, bool], Dict[str, bool], Dict[str, dict]
-    ]:
+    def step(self, actions: dict[str, Any]) -> StepResult:
         """Send one action for each agent in ``agents`` and return five dicts keyed by agent."""
         missing = [agent for agent in self.agents if agent not in actions]
         unexpected = [agent for agent in actions if agent not in self.agents]
