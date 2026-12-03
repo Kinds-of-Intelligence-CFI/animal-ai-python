@@ -30,8 +30,8 @@ BatchedObservation = Union[np.ndarray, Dict[str, np.ndarray]]
 StepResult = Tuple[BatchedObservation, np.ndarray, np.ndarray, np.ndarray, dict]
 
 
-class MultiAgentCore:
-    """Tracks the agents of one multi-agent ``AnimalAIEnvironment``.
+class _MultiAgentCore:
+    """This is the core object for multi-agent wrappers. It provides the ``reset`` and ``step`` methods, and the observation and action spaces which the wrappers will format for whatever interface is needed. This class is not to be used directly by users, but is instead for building on top of.
 
     Agent ``k`` (``agent_k``) is the agent with the k-th smallest Unity agent id.
     Unity creates the agents in the order of the ``Agent`` items of the arena, so
@@ -244,14 +244,13 @@ class MultiAgentCore:
 
 
 class AnimalAIAgentStackEnv(gymnasium.Env):
-    """A ``gymnasium.Env`` in which each array has a leading agent dimension.
+    """This is a Multi agent - multi environment wrapper for AnimalAI which uses the gymnasium interface. It is setup as a vectorised environment with the first dimension selecting the agent and the second selecting the environment. 
 
-    It is the building block of ``make_animalai_multi_agent_vec_env``. For one
-    Unity instance, ``AnimalAIParallelEnv`` is the recommended wrapper.
+    If you want multiple agents in a single environment, use the ``AnimalAIParallelEnv`` wrapper instead as that allows you to select agents by their name rather than indexing in an array.
 
-    The observation space and the action space are the spaces of one agent with
-    ``num_agents`` rows, in the order of the ``Agent`` items of the arena. The
-    keyword arguments (``include_*``, ``uint8_visual``) are the same as for
+    To use this wrapper you should use the ``make_animalai_multi_agent_vec_env`` function, which will create each environment for you.
+    
+    The keyword arguments (``include_*``, ``uint8_visual``) are the same as for
     ``AnimalAIGymnasiumWrapper``.
 
     A ``gymnasium.Env`` has one reward and one pair of flags for each step:
@@ -264,7 +263,7 @@ class AnimalAIAgentStackEnv(gymnasium.Env):
     metadata = {"render_modes": ["rgb_array"]}
 
     def __init__(self, unity_env: AnimalAIEnvironment, **core_kwargs: Any):
-        self._core = MultiAgentCore(unity_env, **core_kwargs)
+        self._core = _MultiAgentCore(unity_env, **core_kwargs)
         self.num_agents = self._core.num_agents
         self.observation_space = batch_space(self._core.single_observation_space, self.num_agents)
         self.action_space = batch_space(self._core.single_action_space, self.num_agents)

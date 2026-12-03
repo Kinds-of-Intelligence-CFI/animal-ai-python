@@ -4,7 +4,7 @@ from unittest.mock import MagicMock
 import numpy as np
 from gymnasium import spaces
 
-from animalai.wrappers.multi_agent import MultiAgentCore
+from animalai.wrappers.multi_agent import _MultiAgentCore
 from animalai.wrappers.unity_gymnasium import UnityGymnasiumException
 
 from .multi_agent_fakes import (
@@ -31,21 +31,21 @@ def _sent_actions(env: ScriptedAAIEnv, call: int = -1):
 
 class TestConstruction(unittest.TestCase):
     def test_agent_names_follow_sorted_agent_ids(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([2, 0, 1])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([2, 0, 1])]))
 
         self.assertEqual(core.num_agents, 3)
         self.assertEqual(core.agent_ids, (unity_id(0), unity_id(1), unity_id(2)))
         self.assertEqual(core.agent_names, ["agent_0", "agent_1", "agent_2"])
 
     def test_accepts_one_agent(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([0])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([0])]))
 
         self.assertEqual(core.agent_names, ["agent_0"])
 
     def test_does_not_reset_or_step_unity(self):
         env = ScriptedAAIEnv([deciding([0, 1])])
 
-        MultiAgentCore(env)
+        _MultiAgentCore(env)
 
         env.reset.assert_not_called()
         env.step.assert_not_called()
@@ -54,7 +54,7 @@ class TestConstruction(unittest.TestCase):
         env = ScriptedAAIEnv([silent()])
 
         with self.assertRaises(UnityGymnasiumException) as context:
-            MultiAgentCore(env)
+            _MultiAgentCore(env)
 
         self.assertIn("No agent", str(context.exception))
         env.step.assert_not_called()
@@ -63,7 +63,7 @@ class TestConstruction(unittest.TestCase):
         env = ScriptedAAIEnv([deciding([0, 1])], behaviors=("AnimalAI?team=0", "AnimalAI?team=1"))
 
         with self.assertRaises(UnityGymnasiumException) as context:
-            MultiAgentCore(env)
+            _MultiAgentCore(env)
 
         self.assertIn("AnimalAI?team=0", str(context.exception))
         self.assertIn("AnimalAI?team=1", str(context.exception))
@@ -71,17 +71,17 @@ class TestConstruction(unittest.TestCase):
 
     def test_rejects_an_env_that_is_not_animal_ai(self):
         with self.assertRaises(TypeError):
-            MultiAgentCore(MagicMock())
+            _MultiAgentCore(MagicMock())
 
 
 class TestSingleAgentSpaces(unittest.TestCase):
     def test_action_space_has_the_two_animal_ai_branches(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([0, 1])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([0, 1])]))
 
         self.assertEqual(core.single_action_space, spaces.MultiDiscrete([3, 3]))
 
     def test_observation_space_is_a_dict_of_the_streams_of_one_agent(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([0, 1])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([0, 1])]))
 
         space = core.single_observation_space
         self.assertIsInstance(space, spaces.Dict)
@@ -93,7 +93,7 @@ class TestSingleAgentSpaces(unittest.TestCase):
         self.assertEqual(space["position"].shape, (3,))
 
     def test_include_flags_select_the_streams(self):
-        core = MultiAgentCore(
+        core = _MultiAgentCore(
             ScriptedAAIEnv([deciding([0, 1])]),
             include_camera=False,
             include_velocity=False,
@@ -102,7 +102,7 @@ class TestSingleAgentSpaces(unittest.TestCase):
         self.assertEqual(set(core.single_observation_space.spaces.keys()), {"rays", "health", "position"})
 
     def test_one_stream_gives_a_bare_box(self):
-        core = MultiAgentCore(
+        core = _MultiAgentCore(
             ScriptedAAIEnv([deciding([0, 1])]),
             include_rays=False,
             include_health=False,
@@ -117,12 +117,12 @@ class TestSingleAgentSpaces(unittest.TestCase):
         env = ScriptedAAIEnv([deciding([0, 1], useCamera=False)], useCamera=False)
 
         with self.assertRaises(ValueError):
-            MultiAgentCore(env, include_camera=True)
+            _MultiAgentCore(env, include_camera=True)
 
 
 class TestObservationOrder(unittest.TestCase):
     def test_observations_follow_the_agent_order_when_unity_permutes_rows(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([2, 0, 1])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([2, 0, 1])]))
 
         obs, _ = core.reset()
 
@@ -134,7 +134,7 @@ class TestObservationOrder(unittest.TestCase):
             np.testing.assert_allclose(obs["position"][agent], [10.0 * agent, 1.0, 20.0])
 
     def test_each_agent_row_is_in_the_single_observation_space(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([1, 0])]))
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([1, 0])]))
 
         obs, _ = core.reset()
 
@@ -145,7 +145,7 @@ class TestObservationOrder(unittest.TestCase):
             self.assertTrue(core.single_observation_space.contains(row))
 
     def test_uint8_visual_converts_the_camera(self):
-        core = MultiAgentCore(ScriptedAAIEnv([deciding([1, 0])]), uint8_visual=True)
+        core = _MultiAgentCore(ScriptedAAIEnv([deciding([1, 0])]), uint8_visual=True)
 
         obs, _ = core.reset()
 
@@ -154,7 +154,7 @@ class TestObservationOrder(unittest.TestCase):
         self.assertTrue((obs["camera"][1] == 25).all())
 
     def test_one_stream_returns_a_bare_array(self):
-        core = MultiAgentCore(
+        core = _MultiAgentCore(
             ScriptedAAIEnv([deciding([1, 0])]),
             include_camera=False,
             include_rays=False,
@@ -168,7 +168,7 @@ class TestObservationOrder(unittest.TestCase):
 
     def test_first_reset_does_not_reset_unity(self):
         env = ScriptedAAIEnv([deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         core.reset()
 
@@ -179,7 +179,7 @@ class TestObservationOrder(unittest.TestCase):
 class TestActionRouting(unittest.TestCase):
     def test_each_action_reaches_the_unity_row_of_its_agent(self):
         env = ScriptedAAIEnv([deciding([2, 0, 1]), deciding([0, 1, 2])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         core.step(np.array([[0, 0], [1, 1], [2, 2]]))
 
@@ -189,7 +189,7 @@ class TestActionRouting(unittest.TestCase):
 
     def test_routing_uses_the_row_order_of_the_latest_decision_steps(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([1, 0]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         actions = np.array([[1, 0], [2, 0]])
 
         core.step(actions)
@@ -200,7 +200,7 @@ class TestActionRouting(unittest.TestCase):
 
     def test_actions_are_sent_before_unity_steps(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         calls = MagicMock()
         calls.attach_mock(env.set_actions, "set_actions")
         calls.attach_mock(env.step, "step")
@@ -211,7 +211,7 @@ class TestActionRouting(unittest.TestCase):
 
     def test_action_tuple_has_the_ml_agents_format(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         core.step([[1, 2], [2, 1]])
 
@@ -224,7 +224,7 @@ class TestActionRouting(unittest.TestCase):
 class TestStepResults(unittest.TestCase):
     def test_observations_and_rewards_follow_the_agent_order(self):
         env = ScriptedAAIEnv([deciding([0, 1, 2]), deciding([1, 2, 0], rewards=[0.1, 0.2, 0.0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         obs, rewards, _, _, _ = core.step([NOOP] * 3)
 
@@ -235,7 +235,7 @@ class TestStepResults(unittest.TestCase):
 
     def test_flags_are_false_while_the_episode_runs(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         _, _, terminated, truncated, _ = core.step([NOOP, NOOP])
 
@@ -246,7 +246,7 @@ class TestStepResults(unittest.TestCase):
 
     def test_episode_end_terminates_all_agents(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([1, 0], rewards=[1.0, 2.0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         obs, rewards, terminated, truncated, _ = core.step([NOOP, NOOP])
 
@@ -257,7 +257,7 @@ class TestStepResults(unittest.TestCase):
 
     def test_interrupted_episode_end_truncates_all_agents(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], interrupted=True)])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         _, _, terminated, truncated, _ = core.step([NOOP, NOOP])
 
@@ -266,7 +266,7 @@ class TestStepResults(unittest.TestCase):
 
     def test_episode_end_uses_the_terminal_steps_when_the_next_episode_is_in_the_same_exchange(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], rewards=[1.0, 1.0], next_agents=[0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         _, rewards, terminated, _, _ = core.step([NOOP, NOOP])
 
@@ -277,7 +277,7 @@ class TestStepResults(unittest.TestCase):
 class TestAgentSetChecks(unittest.TestCase):
     def _assert_step_raises(self, second_exchange, number_of_agents=2):
         env = ScriptedAAIEnv([deciding(range(number_of_agents)), second_exchange])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         with self.assertRaises(UnityGymnasiumException) as context:
             core.step([NOOP] * number_of_agents)
         return str(context.exception)
@@ -310,7 +310,7 @@ class TestAgentSetChecks(unittest.TestCase):
 class TestActionChecks(unittest.TestCase):
     def _assert_actions_rejected(self, actions):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         with self.assertRaises(ValueError) as context:
             core.step(actions)
         env.set_actions.assert_not_called()
@@ -344,7 +344,7 @@ class TestActionChecks(unittest.TestCase):
 class TestResetAfterEpisodeEnd(unittest.TestCase):
     def test_uses_the_next_episode_from_the_final_exchange(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], next_agents=[1, 0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         obs, _ = core.reset()
@@ -355,7 +355,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
 
     def test_steps_unity_one_time_when_the_final_exchange_has_no_next_episode(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1]), deciding([1, 0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         obs, _ = core.reset()
@@ -367,7 +367,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
 
     def test_raises_when_no_agent_arrives_after_one_unity_step(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1]), silent(), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         with self.assertRaises(UnityGymnasiumException):
@@ -377,7 +377,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
 
     def test_raises_when_the_next_episode_has_other_agents(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], next_agents=[0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         with self.assertRaises(UnityGymnasiumException):
@@ -385,7 +385,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
 
     def test_step_after_reset_uses_the_row_order_of_the_new_episode(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], next_agents=[1, 0]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
         core.reset()
 
@@ -397,7 +397,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
         env = ScriptedAAIEnv(
             [deciding([0, 1]), deciding([0, 1]), ending([0, 1]), deciding([0, 1]), ending([0, 1], next_agents=[0, 1])]
         )
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         core.reset()
         core.step([NOOP, NOOP])
@@ -414,7 +414,7 @@ class TestResetAfterEpisodeEnd(unittest.TestCase):
 class TestStepAfterEpisodeEnd(unittest.TestCase):
     def test_step_before_reset_raises_and_sends_no_actions(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         with self.assertRaises(UnityGymnasiumException) as context:
@@ -428,7 +428,7 @@ class TestStepAfterEpisodeEnd(unittest.TestCase):
 class TestResetDuringAnEpisode(unittest.TestCase):
     def test_resets_unity_one_time(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1]), deciding([1, 0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         obs, _ = core.reset()
@@ -438,7 +438,7 @@ class TestResetDuringAnEpisode(unittest.TestCase):
 
     def test_second_reset_with_no_step_between_makes_no_unity_reset(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
         core.reset()
 
@@ -448,7 +448,7 @@ class TestResetDuringAnEpisode(unittest.TestCase):
 
     def test_raises_when_the_agents_changed(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1]), deciding([0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         with self.assertRaises(UnityGymnasiumException):
@@ -458,7 +458,7 @@ class TestResetDuringAnEpisode(unittest.TestCase):
 class TestArenaSwap(unittest.TestCase):
     def test_arena_config_is_sent_to_unity(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([1, 0])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         obs, _ = core.reset(options={"arena_config": "other.yml"})
 
@@ -467,7 +467,7 @@ class TestArenaSwap(unittest.TestCase):
 
     def test_arena_config_resets_unity_after_an_episode_end(self):
         env = ScriptedAAIEnv([deciding([0, 1]), ending([0, 1], next_agents=[0, 1]), deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
         core.step([NOOP, NOOP])
 
         core.reset(options={"arena_config": "other.yml"})
@@ -476,7 +476,7 @@ class TestArenaSwap(unittest.TestCase):
 
     def test_options_with_no_arena_config_make_no_unity_reset(self):
         env = ScriptedAAIEnv([deciding([0, 1])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         core.reset(options={})
 
@@ -484,7 +484,7 @@ class TestArenaSwap(unittest.TestCase):
 
     def test_raises_when_the_new_arena_has_another_number_of_agents(self):
         env = ScriptedAAIEnv([deciding([0, 1]), deciding([0, 1, 2])])
-        core = MultiAgentCore(env)
+        core = _MultiAgentCore(env)
 
         with self.assertRaises(UnityGymnasiumException) as context:
             core.reset(options={"arena_config": "three_agents.yml"})

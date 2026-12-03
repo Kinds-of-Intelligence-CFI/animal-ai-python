@@ -12,7 +12,7 @@ except ImportError as exc:
     ) from exc
 
 from animalai.environment import AnimalAIEnvironment
-from animalai.wrappers.multi_agent import BatchedObservation, MultiAgentCore
+from animalai.wrappers.multi_agent import BatchedObservation, _MultiAgentCore
 
 type StepResult = tuple[
     dict[str, Any],  # observations
@@ -24,7 +24,7 @@ type StepResult = tuple[
 
 
 class AnimalAIParallelEnv(ParallelEnv):
-    """PettingZoo ``ParallelEnv`` for an arena with several agents.
+    """This is a PettingZoo wrapper for the AnimalAI environment designed to support multi-agent scenarios where you are only using one environment. For multi-agent scenarios where you are using multiple environments, use ``AnimalAIAgentStackEnv`` created via ``make_animalai_multi_agent_vec_env``.
 
     The agents are named ``agent_0``, ``agent_1``, ... in the order of the
     ``Agent`` items of the arena. Each agent has the observation space and the
@@ -48,7 +48,7 @@ class AnimalAIParallelEnv(ParallelEnv):
     }
 
     def __init__(self, unity_env: AnimalAIEnvironment, **core_kwargs: Any):
-        self._core = MultiAgentCore(unity_env, **core_kwargs)
+        self._core = _MultiAgentCore(unity_env, **core_kwargs)
         self.possible_agents: List[str] = list(self._core.agent_names)
         self.agents: List[str] = list(self.possible_agents)
         self.render_mode = "rgb_array"
