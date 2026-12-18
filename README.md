@@ -20,8 +20,8 @@ If you are new to contributing to open source, [this](https://github.com/Kinds-o
 ## Multiple agents
 
 An arena can contain several `Agent` items (one per agent, each with its
-own `positions`, `rotations`, `skins`, `frozenAgentDelays` and optional `teams: [N]`), plus an optional
-arena-level `episodeEnd: any | all | <agent index>`. All agents on a team share one behavior (`AnimalAI?team=0` by default)
+own `positions`, `rotations`, `skins`, `frozenAgentDelays` and optional `teams: [N]`), plus optional
+arena-level `episodeEnd: any | all | <agent index>` and `finishedAgents: vanish | freeze`. All agents on a team share one behavior (`AnimalAI?team=0` by default)
 and arrive together in its `DecisionSteps`, one row per agent:
 
 ```python
