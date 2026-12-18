@@ -29,11 +29,11 @@ BINARY_NAMES = {
     "MacOS": "MacOS.app",
 }
 
-MOST_RECENT_VERSION = "v4.4.0"
+MOST_RECENT_VERSION = "v4.5.0"
 CHECKSUMS = {
-    "Windows": "sha256:4ddca5f7973a8f831ad782312390cfaf35622b6be8892c7b670490d4cbd55cc9",
-    "Linux": "sha256:9cb45af8042e3e8f6b38bf6efa050a808366821686ff460f9d9275a9fa1c6c84",
-    "MacOS": "sha256:437141bc9ac424e7e1afa5b827c825e99c57086e79bd9c34cd67da1558420322",
+    "Windows": "sha256:f30ff45e79ffb2e7b78e11d58893813e781faa528d7b22beb204e9d8636af335",
+    "Linux": "sha256:cfffc2c5021beb2eaa34967a8700442a00eb9bdfb0e7e4b0dd8d1a59e8ae1122",
+    "MacOS": "sha256:b7ba67fdf43c31d5b41dbc6623963698aae68bab6b5e357fcaaf25b7eff2cf20",
 }
 
 class DownloadError(Exception):

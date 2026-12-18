@@ -44,6 +44,8 @@ Rays report 18 object types, including other agents (`RayCastObjects.AGENT`). `R
 asked for an object the environment's rays don't report.
 
 ## Version History
+* v6.3.0
+  + Downloads Animal-AI build 4.5.0 by default (agents that finish early vanish, `episodeEnd` accepts an agent index, agent zones)
 * v6.2.0
   + Downloads Animal-AI build 4.4.0 by default (the first with multi-agent support)
   + Multi-agent support: `AnimalAIEnvironment.get_obs_dict(obs, agent_index)` and `get_obs_dicts(obs)`,
